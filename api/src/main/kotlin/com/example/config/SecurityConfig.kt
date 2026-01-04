@@ -3,6 +3,8 @@ package com.example.config
 import com.example.api.security.CustomAccessDeniedHandler
 import com.example.api.security.CustomAuthenticationEntryPoint
 import com.example.api.security.JwtAuthenticationFilter
+import com.example.api.security.OAuth2LoginSuccessHandler
+import com.example.application.security.CustomOAuth2UserService
 import org.springframework.boot.web.servlet.FilterRegistrationBean
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -23,7 +25,9 @@ import org.springframework.web.cors.CorsConfiguration
 class SecurityConfig(
     private val accessDeniedHandler: CustomAccessDeniedHandler,
     private val authenticationEntryPoint: CustomAuthenticationEntryPoint,
-    private val jwtAuthenticationFilter: JwtAuthenticationFilter
+    private val jwtAuthenticationFilter: JwtAuthenticationFilter,
+    private val customOAuth2UserService: CustomOAuth2UserService,
+    private val oAuth2LoginSuccessHandler: OAuth2LoginSuccessHandler
 ) {
 
 
@@ -82,6 +86,14 @@ class SecurityConfig(
                     .requestMatchers(*PUBLIC_ENDPOINTS.toTypedArray())
                     .permitAll()
                     .anyRequest().authenticated()
+            }
+
+            .oauth2Login { oauth2 ->
+                oauth2
+                    .userInfoEndpoint { userInfo ->
+                        userInfo.userService(customOAuth2UserService)
+                    }
+                    .successHandler(oAuth2LoginSuccessHandler)
             }
 
             .addFilterBefore(

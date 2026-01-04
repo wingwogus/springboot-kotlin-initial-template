@@ -1,4 +1,3 @@
 rootProject.name = "example"
 
-include("api", "application", "batch")
-
+include("api", "application", "domain", "batch")
