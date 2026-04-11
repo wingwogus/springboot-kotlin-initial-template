@@ -16,9 +16,11 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
 import org.springframework.boot.test.mock.mockito.MockBean
 import org.springframework.context.annotation.Import
+import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
@@ -65,5 +67,22 @@ class AuthControllerBusinessTest(
             .andExpect(status().isConflict)
             .andExpect(jsonPath("$.success").value(false))
             .andExpect(jsonPath("$.error.code", equalTo("AUTH_003")))
+    }
+
+    @Test
+    fun `reissue returns rotated token pair and refresh cookie`() {
+        `when`(authService.reissue(AuthCommand.Reissue("refresh-token")))
+            .thenReturn(AuthResult.TokenPair("new-access-token", "new-refresh-token"))
+        `when`(tokenProvider.getRefreshTokenValiditySeconds()).thenReturn(120L)
+
+        mockMvc.perform(
+            post("/api/v1/auth/reissue")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"refreshToken":"refresh-token"}""")
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.data.accessToken", equalTo("new-access-token")))
+            .andExpect(jsonPath("$.data.refreshToken", equalTo("new-refresh-token")))
+            .andExpect(header().string(HttpHeaders.SET_COOKIE, org.hamcrest.Matchers.containsString("refreshToken=new-refresh-token")))
     }
 }

@@ -38,7 +38,6 @@ object AuthRequests {
     )
 
     data class ReissueRequest(
-        @field:NotBlank(message = "RefreshToken을 입력해주세요")
-        val refreshToken: String
+        val refreshToken: String? = null
     )
 }
