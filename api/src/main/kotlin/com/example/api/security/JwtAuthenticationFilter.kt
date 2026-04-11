@@ -22,14 +22,12 @@ class JwtAuthenticationFilter(
     ) {
         val token = resolveToken(request)
 
-        if (token != null && tokenProvider.validateToken(token)) {
+        if (token != null && tokenProvider.validateToken(token) && tokenProvider.isAccessToken(token)) {
 
 
-            // ⭐ 인증 로직 추가
             val auth = tokenProvider.getAuthentication(token)
             SecurityContextHolder.getContext().authentication = auth
 
-            // ⭐ MDC 저장
             val userId = tokenProvider.getUserId(token)
             MDC.put("userId", userId.toString())
         }
