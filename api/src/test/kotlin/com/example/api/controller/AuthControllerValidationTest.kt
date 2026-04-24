@@ -2,6 +2,7 @@ package com.example.api.controller
 
 import com.example.api.exception.GlobalExceptionHandler
 import com.example.application.auth.AuthService
+import com.example.application.auth.KakaoLoginService
 import com.example.application.security.TokenProvider
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.Test
@@ -27,6 +28,9 @@ class AuthControllerValidationTest(
     private lateinit var authService: AuthService
 
     @MockBean
+    private lateinit var kakaoLoginService: KakaoLoginService
+
+    @MockBean
     private lateinit var tokenProvider: TokenProvider
 
     @Test
@@ -47,6 +51,18 @@ class AuthControllerValidationTest(
             post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"email":"user@example.com","password":"123"}""")
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.error.code", equalTo("COMMON_001")))
+    }
+
+    @Test
+    fun `kakao login rejects missing id token`() {
+        mockMvc.perform(
+            post("/api/v1/auth/kakao/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"idToken":"","nonce":"nonce"}""")
         )
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.success").value(false))

@@ -64,6 +64,50 @@ If your service doesn’t use Redis, simply remove:
 
 implementation("org.springframework.boot:spring-boot-starter-data-redis")
 
+6️⃣ Kakao SDK OIDC App Login
+
+This branch is mobile/app-SDK-first. The backend does not expose or rely on
+Spring Security `oauth2Login`, `/oauth2/authorization/kakao`, or
+`/login/oauth2/code/kakao`.
+
+App flow:
+1. Generate a cryptographically random nonce before Kakao login.
+2. Call Kakao SDK `loginWithKakaoTalk()` and fall back to
+   `loginWithKakaoAccount()`.
+3. Request OIDC so Kakao returns an ID token containing the nonce.
+4. Call:
+
+POST /api/v1/auth/kakao/login
+
+{
+  "idToken": "<kakao_oidc_id_token>",
+  "nonce": "<client_generated_nonce>"
+}
+
+The backend verifies Kakao JWKS-backed signature, issuer, audience, expiry,
+issued-at, and nonce, then stores the nonce with Redis SETNX semantics to
+prevent replay.
+
+Required config:
+
+auth:
+  kakao:
+    oidc:
+      issuer: https://kauth.kakao.com
+      audience: ${KAKAO_NATIVE_APP_KEY}
+      discovery-uri: https://kauth.kakao.com/.well-known/openid-configuration
+      allowed-clock-skew-seconds: 60
+      nonce-replay-ttl-seconds: 600
+
+Manual schema rollout:
+- Change `member.password_hash` to nullable.
+- Create `external_identity` with `member_id`, `provider`,
+  `provider_subject`, and `email_at_link_time`.
+- Add a unique constraint on `(provider, provider_subject)`.
+
+Flyway is intentionally not included in this template branch; downstream apps
+should apply the schema change with their own migration strategy.
+
 
 ▶ How to Run
 ⭐ Recommended: IntelliJ Run Button
@@ -71,4 +115,3 @@ Runs with the application-local profile by default.
 
 ⭐ Official Method: Gradle bootRun
 ./gradlew :api:bootRun
-

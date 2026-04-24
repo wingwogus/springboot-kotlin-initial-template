@@ -17,6 +17,12 @@ enum class ErrorCode(
     AUTH_CODE_NOT_FOUND("AUTH_005", "error.auth_code_not_found", 404),
     AUTH_CODE_MISMATCH("AUTH_006", "error.auth_code_mismatch", 400),
     ALREADY_LOGGED_OUT("AUTH_007", "error.already_logged_out", 400),
+    MALFORMED_JWT("AUTH_008", "error.malformed_jwt", 400),
+    INVALID_KAKAO_TOKEN("AUTH_009", "error.invalid_kakao_token", 401),
+    KAKAO_NONCE_MISMATCH("AUTH_010", "error.kakao_nonce_mismatch", 401),
+    KAKAO_NONCE_REPLAY("AUTH_011", "error.kakao_nonce_replay", 401),
+    KAKAO_VERIFIED_EMAIL_REQUIRED("AUTH_012", "error.kakao_verified_email_required", 422),
+    SOCIAL_ONLY_MEMBER_LOCAL_LOGIN_FORBIDDEN("AUTH_013", "error.social_only_member_local_login_forbidden", 400),
     UNAUTHORIZED("AUTH_001", "error.unauthorized", 401),
     FORBIDDEN("AUTH_002", "error.forbidden", 403),
 

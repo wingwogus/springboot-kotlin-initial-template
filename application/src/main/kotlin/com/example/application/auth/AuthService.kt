@@ -90,7 +90,10 @@ class AuthService(
         val member = memberRepository.findByEmail(command.email)
             ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
 
-        if (!passwordEncoder.matches(command.password, member.passwordHash)) {
+        val passwordHash = member.passwordHash
+            ?: throw BusinessException(ErrorCode.SOCIAL_ONLY_MEMBER_LOCAL_LOGIN_FORBIDDEN)
+
+        if (!passwordEncoder.matches(command.password, passwordHash)) {
             throw BusinessException(ErrorCode.UNAUTHORIZED)
         }
 

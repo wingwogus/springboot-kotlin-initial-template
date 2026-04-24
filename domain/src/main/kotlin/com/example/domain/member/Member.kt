@@ -14,8 +14,8 @@ class Member(
     @Column(nullable = false, unique = true)
     val email: String,
 
-    @Column(nullable = false)
-    val passwordHash: String,
+    @Column(nullable = true)
+    val passwordHash: String?,
 
     @Column(nullable = false)
     val role: String = "ROLE_USER",

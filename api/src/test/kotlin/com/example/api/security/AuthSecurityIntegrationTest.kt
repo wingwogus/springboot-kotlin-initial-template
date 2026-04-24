@@ -39,6 +39,22 @@ class AuthSecurityIntegrationTest(
     }
 
     @Test
+    fun `kakao auth endpoint is publicly accessible`() {
+        mockMvc.perform(
+            post("/api/v1/auth/kakao/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"idToken":"","nonce":"nonce"}""")
+        )
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `oauth redirect routes are not public auth routes`() {
+        mockMvc.perform(get("/oauth2/authorization/kakao"))
+            .andExpect(status().isUnauthorized)
+    }
+
+    @Test
     fun `protected endpoint rejects missing token`() {
         mockMvc.perform(get("/api/v1/test/me"))
             .andExpect(status().isUnauthorized)

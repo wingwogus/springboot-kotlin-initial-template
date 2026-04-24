@@ -5,6 +5,7 @@ import com.example.api.dto.auth.AuthRequests
 import com.example.api.dto.auth.AuthResponses
 import com.example.application.auth.AuthCommand
 import com.example.application.auth.AuthService
+import com.example.application.auth.KakaoLoginService
 import com.example.application.exception.ErrorCode
 import com.example.application.exception.business.BusinessException
 import com.example.application.security.TokenProvider
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("/api/v1/auth")
 class AuthController(
     private val authService: AuthService,
+    private val kakaoLoginService: KakaoLoginService,
     private val tokenProvider: TokenProvider
 ) {
 
@@ -58,6 +60,14 @@ class AuthController(
         @Valid @RequestBody request: AuthRequests.LoginRequest
     ): ResponseEntity<ApiResponse<AuthResponses.TokenResponse>> {
         val result = authService.login(AuthCommand.Login(request.email, request.password))
+        return ResponseEntity.ok(ApiResponse.ok(AuthResponses.TokenResponse.from(result)))
+    }
+
+    @PostMapping("/kakao/login")
+    fun kakaoLogin(
+        @Valid @RequestBody request: AuthRequests.KakaoLoginRequest
+    ): ResponseEntity<ApiResponse<AuthResponses.TokenResponse>> {
+        val result = kakaoLoginService.login(AuthCommand.KakaoLogin(request.idToken, request.nonce))
         return ResponseEntity.ok(ApiResponse.ok(AuthResponses.TokenResponse.from(result)))
     }
 

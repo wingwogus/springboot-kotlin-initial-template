@@ -20,6 +20,11 @@ object AuthCommand {
         val password: String
     )
 
+    data class KakaoLogin(
+        val idToken: String,
+        val nonce: String
+    )
+
     data class Reissue(
         val refreshToken: String
     )

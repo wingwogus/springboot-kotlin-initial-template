@@ -4,6 +4,7 @@ import com.example.api.exception.GlobalExceptionHandler
 import com.example.application.auth.AuthCommand
 import com.example.application.auth.AuthResult
 import com.example.application.auth.AuthService
+import com.example.application.auth.KakaoLoginService
 import com.example.application.exception.ErrorCode
 import com.example.application.exception.business.BusinessException
 import com.example.application.security.TokenProvider
@@ -33,6 +34,9 @@ class AuthControllerBusinessTest(
 
     @MockBean
     private lateinit var authService: AuthService
+
+    @MockBean
+    private lateinit var kakaoLoginService: KakaoLoginService
 
     @MockBean
     private lateinit var tokenProvider: TokenProvider
@@ -84,5 +88,37 @@ class AuthControllerBusinessTest(
             .andExpect(jsonPath("$.data.accessToken", equalTo("new-access-token")))
             .andExpect(jsonPath("$.data.refreshToken", equalTo("new-refresh-token")))
             .andExpect(header().string(HttpHeaders.SET_COOKIE, org.hamcrest.Matchers.containsString("refreshToken=new-refresh-token")))
+    }
+
+    @Test
+    fun `kakao login returns token pair from service`() {
+        `when`(kakaoLoginService.login(AuthCommand.KakaoLogin("id-token", "nonce")))
+            .thenReturn(AuthResult.TokenPair("access-token", "refresh-token"))
+
+        mockMvc.perform(
+            post("/api/v1/auth/kakao/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"idToken":"id-token","nonce":"nonce"}""")
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.data.accessToken", equalTo("access-token")))
+            .andExpect(jsonPath("$.data.refreshToken", equalTo("refresh-token")))
+    }
+
+    @Test
+    fun `kakao login maps invalid token to unauthorized`() {
+        doThrow(object : BusinessException(ErrorCode.INVALID_KAKAO_TOKEN) {})
+            .`when`(kakaoLoginService)
+            .login(AuthCommand.KakaoLogin("bad-token", "nonce"))
+
+        mockMvc.perform(
+            post("/api/v1/auth/kakao/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"idToken":"bad-token","nonce":"nonce"}""")
+        )
+            .andExpect(status().isUnauthorized)
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.error.code", equalTo("AUTH_009")))
     }
 }

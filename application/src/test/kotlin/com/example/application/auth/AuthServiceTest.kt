@@ -106,6 +106,24 @@ class AuthServiceTest {
     }
 
     @Test
+    fun `login rejects social-only member without password hash`() {
+        val member = Member(
+            id = 1L,
+            email = "user@example.com",
+            passwordHash = null,
+            role = "ROLE_USER"
+        )
+
+        `when`(memberRepository.findByEmail("user@example.com")).thenReturn(member)
+
+        val exception = assertThrows(BusinessException::class.java) {
+            authService.login(AuthCommand.Login("user@example.com", "password123"))
+        }
+
+        assertEquals(ErrorCode.SOCIAL_ONLY_MEMBER_LOCAL_LOGIN_FORBIDDEN, exception.errorCode)
+    }
+
+    @Test
     fun `reissue rejects refresh token mismatch`() {
         `when`(tokenProvider.validateToken("refresh-token")).thenReturn(true)
         `when`(tokenProvider.isRefreshToken("refresh-token")).thenReturn(true)
