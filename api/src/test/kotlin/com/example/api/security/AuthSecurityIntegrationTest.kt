@@ -1,8 +1,13 @@
 package com.example.api.security
 
 import com.example.application.security.TokenProvider
+import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.slf4j.MDC
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
@@ -23,6 +28,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 )
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
+@ExtendWith(OutputCaptureExtension::class)
 class AuthSecurityIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val tokenProvider: TokenProvider
@@ -58,6 +64,77 @@ class AuthSecurityIntegrationTest(
     fun `protected endpoint rejects missing token`() {
         mockMvc.perform(get("/api/v1/test/me"))
             .andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `protected api denial is logged with final status guest user and forwarded client ip`(
+        output: CapturedOutput
+    ) {
+        mockMvc.perform(
+            get("/api/v1/test/me")
+                .header("X-Forwarded-For", "203.0.113.7, 10.0.0.2")
+        )
+            .andExpect(status().isUnauthorized)
+
+        val logs = output.out + output.err
+        assertThat(logs)
+            .contains("[REQ START]")
+            .contains("[REQ END]")
+            .contains("status=401")
+            .contains("WARN")
+            .contains("client=203.0.113.7")
+            .contains("[userId=GUEST]")
+            .contains("[ip=203.0.113.7]")
+
+        assertThat(MDC.get("traceId")).isNull()
+        assertThat(MDC.get("eventId")).isNull()
+        assertThat(MDC.get("userId")).isNull()
+        assertThat(MDC.get("clientIp")).isNull()
+    }
+
+    @Test
+    fun `protected api denial uses proxy client ip when forwarded header is absent`(
+        output: CapturedOutput
+    ) {
+        mockMvc.perform(
+            get("/api/v1/test/me")
+                .header("X-Forwarded-For", "unknown")
+                .header("Proxy-Client-IP", "198.51.100.9")
+        )
+            .andExpect(status().isUnauthorized)
+
+        val logs = output.out + output.err
+        assertThat(logs)
+            .contains("[REQ START]")
+            .contains("[REQ END]")
+            .contains("status=401")
+            .contains("client=198.51.100.9")
+            .contains("[ip=198.51.100.9]")
+    }
+
+    @Test
+    fun `public remote address ignores spoofed forwarded client ip`(
+        output: CapturedOutput
+    ) {
+        mockMvc.perform(
+            get("/api/v1/test/me")
+                .with { request ->
+                    request.remoteAddr = "198.51.100.10"
+                    request
+                }
+                .header("X-Forwarded-For", "203.0.113.7")
+        )
+            .andExpect(status().isUnauthorized)
+
+        val logs = output.out + output.err
+        assertThat(logs)
+            .contains("[REQ START]")
+            .contains("[REQ END]")
+            .contains("status=401")
+            .contains("client=198.51.100.10")
+            .contains("[ip=198.51.100.10]")
+            .doesNotContain("client=203.0.113.7")
+            .doesNotContain("[ip=203.0.113.7]")
     }
 
     @Test

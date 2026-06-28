@@ -19,7 +19,8 @@ import org.springframework.web.cors.CorsConfiguration
 class SecurityConfig(
     private val accessDeniedHandler: CustomAccessDeniedHandler,
     private val authenticationEntryPoint: CustomAuthenticationEntryPoint,
-    private val jwtAuthenticationFilter: JwtAuthenticationFilter
+    private val jwtAuthenticationFilter: JwtAuthenticationFilter,
+    private val mdcLoggingFilter: MDCLoggingFilter
 ) {
 
     companion object {
@@ -75,15 +76,19 @@ class SecurityConfig(
                 jwtAuthenticationFilter,
                 UsernamePasswordAuthenticationFilter::class.java
             )
+            .addFilterAfter(
+                mdcLoggingFilter,
+                JwtAuthenticationFilter::class.java
+            )
 
         return http.build()
     }
 
     @Bean
-    fun loggingFilterRegistration(loggingFilter: LoggingFilter): FilterRegistrationBean<LoggingFilter> {
-        return FilterRegistrationBean<LoggingFilter>().apply {
-            filter = loggingFilter
-            order = Int.MIN_VALUE   // 첫 번째로 실행
+    fun loggingFilterRegistration(mdcLoggingFilter: MDCLoggingFilter): FilterRegistrationBean<MDCLoggingFilter> {
+        return FilterRegistrationBean<MDCLoggingFilter>().apply {
+            filter = mdcLoggingFilter
+            isEnabled = false
             addUrlPatterns("/*")
         }
     }
